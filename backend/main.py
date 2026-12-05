@@ -21,276 +21,432 @@ class PreferenceRule(BaseModel):
 def read_root():
     return """
     <!DOCTYPE html>
-    <html lang="fa" dir="rtl">
+    <html lang="en" dir="ltr">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>مدیریت ترجیحات زمانی جلسات</title>
+        <title>What are the options?</title>
         <style>
-            :root {
-                --primary: #2563eb;
-                --primary-hover: #1d4ed8;
-                --bg: #f1f5f9;
-                --card: #ffffff;
-                --text: #1e293b;
-                --muted: #64748b;
-                --border: #e2e8f0;
-                --danger: #ef4444;
-            }
             * { box-sizing: border-box; margin: 0; padding: 0; }
             body {
-                font-family: Tahoma, 'Segoe UI', sans-serif;
-                background: var(--bg);
-                color: var(--text);
-                padding: 30px 15px;
-                line-height: 1.6;
-            }
-            .container { max-width: 850px; margin: 0 auto; }
-            .header { text-align: center; margin-bottom: 25px; }
-            .header h2 { font-size: 22px; color: #0f172a; margin-bottom: 6px; }
-            .header p { font-size: 13px; color: var(--muted); }
-            .card {
-                background: var(--card);
-                border-radius: 12px;
-                padding: 24px;
-                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
-                border: 1px solid var(--border);
-                margin-bottom: 24px;
-            }
-            .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
-            @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
-            .section-title { font-size: 14px; font-weight: bold; margin-bottom: 12px; color: #334155; }
-            .days-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-            .day-chip {
-                padding: 8px 14px;
-                border: 1px solid var(--border);
-                border-radius: 8px;
-                cursor: pointer;
-                font-size: 13px;
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
                 background: #f8fafc;
-                transition: all 0.15s ease;
+                color: #334155;
+                padding: 24px 12px;
+            }
+            .container {
+                max-width: 920px;
+                margin: 0 auto;
+                background: #ffffff;
+                border-radius: 12px;
+                box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+                border: 1px solid #e2e8f0;
+                overflow: hidden;
+            }
+            .top-header {
+                text-align: center;
+                padding: 26px 20px 14px;
+            }
+            .top-header h1 {
+                font-size: 24px;
+                font-weight: 500;
+                color: #334155;
+                margin-bottom: 18px;
+            }
+            .tabs {
+                display: inline-flex;
+                gap: 28px;
+            }
+            .tab {
+                font-size: 14px;
+                font-weight: 600;
+                color: #64748b;
+                padding-bottom: 8px;
+                cursor: pointer;
+                border-bottom: 3px solid transparent;
+                transition: all 0.15s;
+            }
+            .tab.active {
+                color: #2563eb;
+                border-bottom-color: #2563eb;
+            }
+            .week-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 14px 20px;
+                border-top: 1px solid #e2e8f0;
+                border-bottom: 1px solid #e2e8f0;
+                background: #ffffff;
+            }
+            .nav-btn {
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
+                border: 1px solid #93c5fd;
+                background: #ffffff;
+                color: #2563eb;
+                font-size: 16px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.15s;
+            }
+            .nav-btn:hover { background: #eff6ff; }
+            .week-title {
+                font-size: 15px;
+                font-weight: 500;
+                color: #334155;
+            }
+            .calendar-wrap { overflow-x: auto; }
+            .cal-table {
+                width: 100%;
+                border-collapse: collapse;
+                min-width: 680px;
                 user-select: none;
             }
-            .day-chip:hover { border-color: var(--primary); }
-            .day-chip.active { background: var(--primary); color: white; border-color: var(--primary); font-weight: bold; }
-            .day-chip.all-days {
-                width: 100%;
+            .cal-table th {
+                padding: 10px 4px;
+                border-bottom: 1px solid #e2e8f0;
+                border-left: 1px solid #e2e8f0;
+                font-weight: normal;
                 text-align: center;
-                background: #eff6ff;
-                border-color: #bfdbfe;
-                color: #1e40af;
-                font-weight: bold;
-                margin-bottom: 4px;
+                background: #ffffff;
             }
-            .day-chip.all-days.active { background: #1e40af; color: white; border-color: #1e40af; }
-            .time-row { display: flex; gap: 12px; align-items: center; }
-            .time-group { flex: 1; }
-            .time-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-            input[type="time"] {
-                width: 100%;
-                padding: 9px 10px;
-                border: 1px solid var(--border);
-                border-radius: 8px;
-                font-family: Tahoma, sans-serif;
-                font-size: 13px;
-                background: #fff;
+            .cal-table th:first-child {
+                width: 78px;
+                border-left: none;
             }
-            .presets { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
-            .preset-btn {
+            .th-month { font-size: 11px; color: #64748b; }
+            .th-num { font-size: 18px; font-weight: 700; color: #1e293b; line-height: 1.25; }
+            .th-day { font-size: 10px; font-weight: 600; color: #64748b; letter-spacing: 0.4px; }
+            .all-day-row td {
+                height: 28px;
+                border-bottom: 1px solid #e2e8f0;
+                border-left: 1px solid #e2e8f0;
                 font-size: 11px;
-                padding: 5px 10px;
-                border-radius: 6px;
-                border: 1px solid var(--border);
-                background: #f8fafc;
-                cursor: pointer;
-                font-family: Tahoma;
-                color: #475569;
+                color: #64748b;
+                text-align: right;
+                padding-right: 10px;
             }
-            .preset-btn:hover { background: #e2e8f0; }
-            .submit-btn {
+            .all-day-row td:first-child { border-left: none; }
+            .slot-row td {
+                height: 34px;
+                border-bottom: 1px solid #f1f5f9;
+                border-left: 1px solid #e2e8f0;
+                padding: 2px 3px;
+                position: relative;
+            }
+            .slot-row.hour-start td { border-bottom: 1px solid #e2e8f0; }
+            .time-label {
+                border-left: none !important;
+                text-align: right;
+                padding-right: 10px !important;
+                font-size: 11px;
+                color: #64748b;
+                vertical-align: top;
+                transform: translateY(-7px);
+            }
+            .cell-slot {
                 width: 100%;
-                margin-top: 20px;
-                padding: 12px;
-                background: var(--primary);
-                color: white;
+                height: 100%;
+                border-radius: 5px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: background 0.12s;
+            }
+            .cell-slot:hover { background: #eff6ff; }
+            .cell-slot.selected {
+                background: #1d63dc;
+                color: #ffffff;
+                box-shadow: 0 1px 3px rgba(29, 99, 220, 0.35);
+            }
+            .cell-slot.selected::after {
+                content: "✓";
+                font-size: 17px;
+                font-weight: 800;
+            }
+            .cell-slot.busy {
+                background: #cfe2ff;
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: not-allowed;
+            }
+            .cell-slot.busy::after { content: "Busy"; }
+            .footer-bar {
+                padding: 16px 20px;
+                background: #f8fafc;
+                border-top: 1px solid #e2e8f0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+            .save-btn {
+                background: #1d63dc;
+                color: #ffffff;
                 border: none;
+                padding: 10px 22px;
                 border-radius: 8px;
-                font-family: Tahoma;
                 font-size: 14px;
-                font-weight: bold;
+                font-weight: 600;
                 cursor: pointer;
             }
-            .submit-btn:hover { background: var(--primary-hover); }
-            #msg { margin-top: 12px; text-align: center; font-size: 13px; font-weight: bold; min-height: 20px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-            th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--border); }
-            th { background: #f8fafc; color: #475569; font-weight: bold; }
-            .badge {
-                display: inline-block;
-                background: #eff6ff;
-                color: #1d4ed8;
-                padding: 3px 8px;
-                border-radius: 6px;
-                font-size: 12px;
-                margin: 2px;
-                border: 1px solid #dbeafe;
+            .save-btn:hover { background: #1e40af; }
+            .clear-btn {
+                background: #ffffff;
+                color: #64748b;
+                border: 1px solid #cbd5e1;
+                padding: 9px 16px;
+                border-radius: 8px;
+                font-size: 13px;
+                cursor: pointer;
             }
-            .badge.all { background: #fef3c7; color: #92400e; border-color: #fde68a; }
-            .del-btn {
+            #msg { font-size: 13px; font-weight: 600; }
+            .text-view { padding: 20px; display: none; }
+            .rule-item {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 14px;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                margin-bottom: 8px;
+                font-size: 13px;
+            }
+            .del-mini {
                 background: #fee2e2;
-                color: var(--danger);
+                color: #dc2626;
                 border: none;
-                padding: 5px 10px;
+                padding: 4px 10px;
                 border-radius: 6px;
                 cursor: pointer;
-                font-family: Tahoma;
-                font-size: 12px;
             }
-            .del-btn:hover { background: #fecaca; }
-            .empty-state { text-align: center; color: var(--muted); padding: 25px; font-size: 13px; }
         </style>
     </head>
     <body>
         <div class="container">
-            <div class="header">
-                <h2>تنظیمات ترجیح زمانی جلسات</h2>
-                <p>روزها و بازه‌های ساعتی مناسب خود را برای زمان‌بندی هوشمند جلسات مشخص کنید</p>
-            </div>
-            <div class="card">
-                <div class="grid-2">
-                    <div>
-                        <div class="section-title">۱. انتخاب روزهای هفته</div>
-                        <div class="days-grid" id="daysContainer">
-                            <div class="day-chip all-days" id="allDaysBtn" onclick="toggleAllDays()">همه روزهای هفته</div>
-                            <div class="day-chip" data-day="شنبه" onclick="toggleDay(this)">شنبه</div>
-                            <div class="day-chip" data-day="یکشنبه" onclick="toggleDay(this)">یکشنبه</div>
-                            <div class="day-chip" data-day="دوشنبه" onclick="toggleDay(this)">دوشنبه</div>
-                            <div class="day-chip" data-day="سه‌شنبه" onclick="toggleDay(this)">سه‌شنبه</div>
-                            <div class="day-chip" data-day="چهارشنبه" onclick="toggleDay(this)">چهارشنبه</div>
-                            <div class="day-chip" data-day="پنج‌شنبه" onclick="toggleDay(this)">پنج‌شنبه</div>
-                            <div class="day-chip" data-day="جمعه" onclick="toggleDay(this)">جمعه</div>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="section-title">۲. انتخاب بازه ساعتی</div>
-                        <div class="time-row">
-                            <div class="time-group">
-                                <label>از ساعت:</label>
-                                <input type="time" id="startTime" value="09:00">
-                            </div>
-                            <div class="time-group">
-                                <label>تا ساعت:</label>
-                                <input type="time" id="endTime" value="13:00">
-                            </div>
-                        </div>
-                        <div class="presets">
-                            <button type="button" class="preset-btn" onclick="setPreset('08:00','12:00')">صبح (۸ تا ۱۲)</button>
-                            <button type="button" class="preset-btn" onclick="setPreset('12:00','16:00')">ظهر (۱۲ تا ۱۶)</button>
-                            <button type="button" class="preset-btn" onclick="setPreset('16:00','20:00')">عصر (۱۶ تا ۲۰)</button>
-                        </div>
-                    </div>
+            <div class="top-header">
+                <h1>What are the options?</h1>
+                <div class="tabs">
+                    <div class="tab" onclick="switchTab('month', this)">Month</div>
+                    <div class="tab active" onclick="switchTab('week', this)">Week</div>
+                    <div class="tab" onclick="switchTab('text', this)">Text</div>
                 </div>
-                <button class="submit-btn" onclick="saveRule()">افزودن و ذخیره ترجیح زمانی</button>
+            </div>
+
+            <div id="weekView">
+                <div class="week-bar">
+                    <button class="nav-btn" onclick="changeWeek(-7)">&#8249;</button>
+                    <div class="week-title" id="weekRangeLabel"></div>
+                    <button class="nav-btn" onclick="changeWeek(7)">&#8250;</button>
+                </div>
+
+                <div class="calendar-wrap">
+                    <table class="cal-table" id="calTable"></table>
+                </div>
+            </div>
+
+            <div id="textView" class="text-view"></div>
+
+            <div class="footer-bar">
+                <div style="display:flex; gap:10px;">
+                    <button class="save-btn" onclick="saveSelections()">Save Selected Options</button>
+                    <button class="clear-btn" onclick="clearSelections()">Clear</button>
+                </div>
                 <div id="msg"></div>
             </div>
-            <div class="card">
-                <div class="section-title">جدول ترجیحات زمانی ذخیره‌شده</div>
-                <div id="tableWrapper"></div>
-            </div>
         </div>
+
         <script>
-            function toggleAllDays() {
-                const allBtn = document.getElementById("allDaysBtn");
-                const isActive = !allBtn.classList.contains("active");
-                allBtn.classList.toggle("active", isActive);
-                document.querySelectorAll(".day-chip[data-day]").forEach(el => el.classList.toggle("active", isActive));
+            const DAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+            const DAYS_FA = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه"];
+            const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const HOURS = [
+                "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+                "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
+                "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"
+            ];
+
+            // Sample Busy slots (dayIndex 0=SUN .. 6=SAT)
+            const BUSY_SLOTS = new Set([
+                "1-14:00", "2-15:00", "4-14:00", "5-14:30", "1-16:00", "3-16:00", "4-16:00", "4-16:30"
+            ]);
+
+            let weekOffset = 0;
+            let selectedKeys = new Set();
+            let savedRules = [];
+
+            function getSunday(offsetDays) {
+                const d = new Date();
+                d.setDate(d.getDate() - d.getDay() + offsetDays);
+                return d;
             }
-            function toggleDay(el) {
-                el.classList.toggle("active");
-                const selectedCount = document.querySelectorAll(".day-chip[data-day].active").length;
-                document.getElementById("allDaysBtn").classList.toggle("active", selectedCount === 7);
+
+            function format12h(hhmm) {
+                const [hStr, mStr] = hhmm.split(":");
+                if (mStr !== "00") return "";
+                let h = parseInt(hStr, 10);
+                const ampm = h >= 12 ? "PM" : "AM";
+                h = h % 12 || 12;
+                return `${h}:00 ${ampm}`;
             }
-            function setPreset(start, end) {
-                document.getElementById("startTime").value = start;
-                document.getElementById("endTime").value = end;
+
+            function add30Min(hhmm) {
+                let [h, m] = hhmm.split(":").map(Number);
+                m += 30;
+                if (m >= 60) { h += 1; m = 0; }
+                return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
             }
-            async function loadRules() {
-                const res = await fetch("preferences");
-                const rules = await res.json();
-                const wrapper = document.getElementById("tableWrapper");
-                if (!rules.length) {
-                    wrapper.innerHTML = '<div class="empty-state">هنوز هیچ ترجیح زمانی ثبت نشده است. از فرم بالا اولین مورد را اضافه کنید.</div>';
-                    return;
+
+            function renderCalendar() {
+                const startSun = getSunday(weekOffset);
+                const endSat = new Date(startSun);
+                endSat.setDate(startSun.getDate() + 6);
+
+                document.getElementById("weekRangeLabel").innerText =
+                    `${MONTHS[startSun.getMonth()]} ${startSun.getDate()} – ${MONTHS[endSat.getMonth()]} ${endSat.getDate()}, ${endSat.getFullYear()}`;
+
+                let headerHtml = `<thead><tr><th></th>`;
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(startSun);
+                    d.setDate(startSun.getDate() + i);
+                    headerHtml += `
+                        <th>
+                            <div class="th-month">${MONTHS[d.getMonth()]}</div>
+                            <div class="th-num">${d.getDate()}</div>
+                            <div class="th-day">${DAYS_EN[i]}</div>
+                        </th>`;
                 }
-                let rows = rules.map((r, idx) => {
-                    const isEveryDay = r.days.length === 7;
-                    const daysHtml = isEveryDay
-                        ? '<span class="badge all">همه روزهای هفته</span>'
-                        : r.days.map(d => `<span class="badge">${d}</span>`).join("");
-                    return `
-                        <tr>
-                            <td>${idx + 1}</td>
-                            <td>${daysHtml}</td>
-                            <td dir="ltr" style="text-align:right; font-weight:bold;">${r.start_time} تا ${r.end_time}</td>
-                            <td><button class="del-btn" onclick="deleteRule('${r.id}')">حذف</button></td>
-                        </tr>
-                    `;
-                }).join("");
-                wrapper.innerHTML = `
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width: 50px;">#</th>
-                                <th>روزهای انتخاب‌شده</th>
-                                <th>بازه ساعتی</th>
-                                <th style="width: 80px;">عملیات</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rows}</tbody>
-                    </table>
-                `;
-            }
-            async function saveRule() {
-                const msg = document.getElementById("msg");
-                const selectedDays = Array.from(document.querySelectorAll(".day-chip[data-day].active")).map(el => el.getAttribute("data-day"));
-                const startTime = document.getElementById("startTime").value;
-                const endTime = document.getElementById("endTime").value;
-                if (selectedDays.length === 0) {
-                    msg.style.color = "#ef4444";
-                    msg.innerText = "لطفاً حداقل یک روز یا «همه روزهای هفته» را انتخاب کنید.";
-                    return;
-                }
-                if (!startTime || !endTime || startTime >= endTime) {
-                    msg.style.color = "#ef4444";
-                    msg.innerText = "ساعت پایان باید بزرگ‌تر از ساعت شروع باشد.";
-                    return;
-                }
-                msg.style.color = "#2563eb";
-                msg.innerText = "در حال ذخیره...";
-                try {
-                    const res = await fetch("preferences", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ days: selectedDays, start_time: startTime, end_time: endTime })
-                    });
-                    if (res.ok) {
-                        msg.style.color = "#16a34a";
-                        msg.innerText = "ترجیح زمانی جدید به جدول اضافه شد!";
-                        loadRules();
-                    } else {
-                        msg.style.color = "#ef4444";
-                        msg.innerText = "خطا در ذخیره‌سازی.";
+                headerHtml += `</tr></thead><tbody>`;
+                headerHtml += `<tr class="all-day-row"><td>All-day</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+
+                HOURS.forEach(time => {
+                    const isHalf = time.endsWith(":30");
+                    headerHtml += `<tr class="slot-row ${isHalf ? 'hour-start' : ''}">`;
+                    headerHtml += `<td class="time-label">${format12h(time)}</td>`;
+                    for (let dIdx = 0; dIdx < 7; dIdx++) {
+                        const key = `${dIdx}-${time}`;
+                        const isBusy = BUSY_SLOTS.has(key);
+                        const isSel = selectedKeys.has(key);
+                        const cls = isBusy ? "busy" : (isSel ? "selected" : "");
+                        headerHtml += `<td><div class="cell-slot ${cls}" onclick="toggleSlot('${key}', ${isBusy})"></div></td>`;
                     }
-                } catch (e) {
-                    msg.style.color = "#ef4444";
-                    msg.innerText = "خطا در ارتباط با سرور.";
+                    headerHtml += `</tr>`;
+                });
+                headerHtml += `</tbody>`;
+                document.getElementById("calTable").innerHTML = headerHtml;
+            }
+
+            function toggleSlot(key, isBusy) {
+                if (isBusy) return;
+                if (selectedKeys.has(key)) selectedKeys.delete(key);
+                else selectedKeys.add(key);
+                renderCalendar();
+            }
+
+            function changeWeek(delta) {
+                weekOffset += delta;
+                renderCalendar();
+            }
+
+            function clearSelections() {
+                selectedKeys.clear();
+                renderCalendar();
+            }
+
+            function switchTab(mode, el) {
+                document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+                el.classList.add("active");
+                if (mode === "text") {
+                    document.getElementById("weekView").style.display = "none";
+                    document.getElementById("textView").style.display = "block";
+                    renderTextView();
+                } else {
+                    document.getElementById("weekView").style.display = "block";
+                    document.getElementById("textView").style.display = "none";
                 }
             }
+
+            function renderTextView() {
+                const tv = document.getElementById("textView");
+                if (!savedRules.length) {
+                    tv.innerHTML = "<p style='color:#64748b; text-align:center;'>No saved time slots yet.</p>";
+                    return;
+                }
+                tv.innerHTML = savedRules.map(r => `
+                    <div class="rule-item">
+                        <div><strong>${r.days.join(", ")}</strong> &nbsp;|&nbsp; ${r.start_time} - ${r.end_time}</div>
+                        <button class="del-mini" onclick="deleteRule('${r.id}')">Delete</button>
+                    </div>
+                `).join("");
+            }
+
+            async function loadFromDB() {
+                try {
+                    const res = await fetch("preferences");
+                    savedRules = await res.json();
+                    selectedKeys.clear();
+                    savedRules.forEach(r => {
+                        r.days.forEach(dayName => {
+                            const dIdx = DAYS_FA.indexOf(dayName);
+                            if (dIdx !== -1 && HOURS.includes(r.start_time)) {
+                                selectedKeys.add(`${dIdx}-${r.start_time}`);
+                            }
+                        });
+                    });
+                    renderCalendar();
+                    renderTextView();
+                } catch (e) { console.error(e); }
+            }
+
+            async function saveSelections() {
+                const msg = document.getElementById("msg");
+                if (selectedKeys.size === 0) {
+                    msg.style.color = "#dc2626";
+                    msg.innerText = "Please click at least one slot on the grid.";
+                    return;
+                }
+                msg.style.color = "#1d63dc";
+                msg.innerText = "Saving to cloud database...";
+                try {
+                    // Delete previous entries to sync current grid cleanly
+                    for (const old of savedRules) {
+                        await fetch(`preferences/${old.id}`, { method: "DELETE" });
+                    }
+                    for (const key of selectedKeys) {
+                        const [dIdxStr, time] = key.split("-");
+                        const dayFa = DAYS_FA[parseInt(dIdxStr, 10)];
+                        await fetch("preferences", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                days: [dayFa],
+                                start_time: time,
+                                end_time: add30Min(time)
+                            })
+                        });
+                    }
+                    msg.style.color = "#16a34a";
+                    msg.innerText = "Saved successfully!";
+                    await loadFromDB();
+                } catch (e) {
+                    msg.style.color = "#dc2626";
+                    msg.innerText = "Error saving selections.";
+                }
+            }
+
             async function deleteRule(id) {
                 await fetch(`preferences/${id}`, { method: "DELETE" });
-                loadRules();
+                await loadFromDB();
             }
-            loadRules();
+
+            loadFromDB();
         </script>
     </body>
     </html>
@@ -324,4 +480,3 @@ def add_preference(rule: PreferenceRule):
 def delete_preference(rule_id: str):
     collection.delete_one({"_id": ObjectId(rule_id), "user_id": "default_user"})
     return {"status": "deleted"}
-
