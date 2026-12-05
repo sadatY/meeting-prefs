@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from pymongo import MongoClient
 from bson import ObjectId
+from typing import Optional
 import os
 
 app = FastAPI()
@@ -16,6 +17,7 @@ class PreferenceRule(BaseModel):
     days: list[str]
     start_time: str
     end_time: str
+    status: Optional[str] = "ok"
 
 @app.get("/", response_class=HTMLResponse)
 def read_root():
@@ -45,14 +47,27 @@ def read_root():
             }
             .top-header {
                 text-align: center;
-                padding: 26px 20px 14px;
+                padding: 24px 20px 14px;
             }
             .top-header h1 {
                 font-size: 24px;
                 font-weight: 500;
                 color: #334155;
-                margin-bottom: 18px;
+                margin-bottom: 8px;
             }
+            .hint-bar {
+                font-size: 13px;
+                color: #64748b;
+                margin-bottom: 16px;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 16px;
+                flex-wrap: wrap;
+            }
+            .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+            .dot-ok { width: 14px; height: 14px; border-radius: 4px; background: #1d63dc; display: inline-block; }
+            .dot-busy { width: 14px; height: 14px; border-radius: 4px; background: #cfe2ff; display: inline-block; }
             .tabs {
                 display: inline-flex;
                 gap: 28px;
@@ -158,13 +173,13 @@ def read_root():
                 justify-content: center;
                 transition: background 0.12s;
             }
-            .cell-slot:hover { background: #eff6ff; }
-            .cell-slot.selected {
+            .cell-slot:hover { background: #f1f5f9; }
+            .cell-slot.ok {
                 background: #1d63dc;
                 color: #ffffff;
                 box-shadow: 0 1px 3px rgba(29, 99, 220, 0.35);
             }
-            .cell-slot.selected::after {
+            .cell-slot.ok::after {
                 content: "✓";
                 font-size: 17px;
                 font-weight: 800;
@@ -173,8 +188,7 @@ def read_root():
                 background: #cfe2ff;
                 color: #ffffff;
                 font-size: 12px;
-                font-weight: 600;
-                cursor: not-allowed;
+                font-weight: 700;
             }
             .cell-slot.busy::after { content: "Busy"; }
             .footer-bar {
@@ -219,6 +233,8 @@ def read_root():
                 margin-bottom: 8px;
                 font-size: 13px;
             }
+            .badge-ok { background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 5px; font-weight: 600; }
+            .badge-busy { background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 5px; font-weight: 600; }
             .del-mini {
                 background: #fee2e2;
                 color: #dc2626;
@@ -233,6 +249,12 @@ def read_root():
         <div class="container">
             <div class="top-header">
                 <h1>What are the options?</h1>
+                <div class="hint-bar">
+                    <span>Click any cell to toggle:</span>
+                    <span class="legend-item"><span class="dot-ok"></span> 1st Click: OK (✓)</span>
+                    <span class="legend-item"><span class="dot-busy"></span> 2nd Click: Busy</span>
+                    <span>3rd Click: Clear</span>
+                </div>
                 <div class="tabs">
                     <div class="tab" onclick="switchTab('month', this)">Month</div>
                     <div class="tab active" onclick="switchTab('week', this)">Week</div>
@@ -256,8 +278,8 @@ def read_root():
 
             <div class="footer-bar">
                 <div style="display:flex; gap:10px;">
-                    <button class="save-btn" onclick="saveSelections()">Save Selected Options</button>
-                    <button class="clear-btn" onclick="clearSelections()">Clear</button>
+                    <button class="save-btn" onclick="saveSelections()">Save Calendar Status</button>
+                    <button class="clear-btn" onclick="clearSelections()">Clear All</button>
                 </div>
                 <div id="msg"></div>
             </div>
@@ -273,13 +295,9 @@ def read_root():
                 "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"
             ];
 
-            // Sample Busy slots (dayIndex 0=SUN .. 6=SAT)
-            const BUSY_SLOTS = new Set([
-                "1-14:00", "2-15:00", "4-14:00", "5-14:30", "1-16:00", "3-16:00", "4-16:00", "4-16:30"
-            ]);
-
             let weekOffset = 0;
-            let selectedKeys = new Set();
+            // Map key ("dIdx-HH:MM") -> "ok" | "busy"
+            let slotStates = new Map();
             let savedRules = [];
 
             function getSunday(offsetDays) {
@@ -332,10 +350,8 @@ def read_root():
                     headerHtml += `<td class="time-label">${format12h(time)}</td>`;
                     for (let dIdx = 0; dIdx < 7; dIdx++) {
                         const key = `${dIdx}-${time}`;
-                        const isBusy = BUSY_SLOTS.has(key);
-                        const isSel = selectedKeys.has(key);
-                        const cls = isBusy ? "busy" : (isSel ? "selected" : "");
-                        headerHtml += `<td><div class="cell-slot ${cls}" onclick="toggleSlot('${key}', ${isBusy})"></div></td>`;
+                        const state = slotStates.get(key) || "";
+                        headerHtml += `<td><div class="cell-slot ${state}" onclick="cycleSlot('${key}')"></div></td>`;
                     }
                     headerHtml += `</tr>`;
                 });
@@ -343,10 +359,15 @@ def read_root():
                 document.getElementById("calTable").innerHTML = headerHtml;
             }
 
-            function toggleSlot(key, isBusy) {
-                if (isBusy) return;
-                if (selectedKeys.has(key)) selectedKeys.delete(key);
-                else selectedKeys.add(key);
+            function cycleSlot(key) {
+                const current = slotStates.get(key);
+                if (!current) {
+                    slotStates.set(key, "ok");
+                } else if (current === "ok") {
+                    slotStates.set(key, "busy");
+                } else {
+                    slotStates.delete(key);
+                }
                 renderCalendar();
             }
 
@@ -356,7 +377,7 @@ def read_root():
             }
 
             function clearSelections() {
-                selectedKeys.clear();
+                slotStates.clear();
                 renderCalendar();
             }
 
@@ -379,24 +400,31 @@ def read_root():
                     tv.innerHTML = "<p style='color:#64748b; text-align:center;'>No saved time slots yet.</p>";
                     return;
                 }
-                tv.innerHTML = savedRules.map(r => `
-                    <div class="rule-item">
-                        <div><strong>${r.days.join(", ")}</strong> &nbsp;|&nbsp; ${r.start_time} - ${r.end_time}</div>
-                        <button class="del-mini" onclick="deleteRule('${r.id}')">Delete</button>
-                    </div>
-                `).join("");
+                tv.innerHTML = savedRules.map(r => {
+                    const isBusy = r.status === "busy";
+                    const badge = isBusy
+                        ? '<span class="badge-busy">Busy</span>'
+                        : '<span class="badge-ok">OK (✓)</span>';
+                    return `
+                        <div class="rule-item">
+                            <div>${badge} &nbsp; <strong>${r.days.join(", ")}</strong> &nbsp;|&nbsp; ${r.start_time} - ${r.end_time}</div>
+                            <button class="del-mini" onclick="deleteRule('${r.id}')">Delete</button>
+                        </div>
+                    `;
+                }).join("");
             }
 
             async function loadFromDB() {
                 try {
                     const res = await fetch("preferences");
                     savedRules = await res.json();
-                    selectedKeys.clear();
+                    slotStates.clear();
                     savedRules.forEach(r => {
+                        const st = r.status === "busy" ? "busy" : "ok";
                         r.days.forEach(dayName => {
                             const dIdx = DAYS_FA.indexOf(dayName);
                             if (dIdx !== -1 && HOURS.includes(r.start_time)) {
-                                selectedKeys.add(`${dIdx}-${r.start_time}`);
+                                slotStates.set(`${dIdx}-${r.start_time}`, st);
                             }
                         });
                     });
@@ -407,19 +435,13 @@ def read_root():
 
             async function saveSelections() {
                 const msg = document.getElementById("msg");
-                if (selectedKeys.size === 0) {
-                    msg.style.color = "#dc2626";
-                    msg.innerText = "Please click at least one slot on the grid.";
-                    return;
-                }
                 msg.style.color = "#1d63dc";
                 msg.innerText = "Saving to cloud database...";
                 try {
-                    // Delete previous entries to sync current grid cleanly
                     for (const old of savedRules) {
                         await fetch(`preferences/${old.id}`, { method: "DELETE" });
                     }
-                    for (const key of selectedKeys) {
+                    for (const [key, st] of slotStates.entries()) {
                         const [dIdxStr, time] = key.split("-");
                         const dayFa = DAYS_FA[parseInt(dIdxStr, 10)];
                         await fetch("preferences", {
@@ -428,7 +450,8 @@ def read_root():
                             body: JSON.stringify({
                                 days: [dayFa],
                                 start_time: time,
-                                end_time: add30Min(time)
+                                end_time: add30Min(time),
+                                status: st
                             })
                         });
                     }
@@ -460,7 +483,8 @@ def get_preferences():
             "id": str(doc["_id"]),
             "days": doc["days"],
             "start_time": doc["start_time"],
-            "end_time": doc["end_time"]
+            "end_time": doc["end_time"],
+            "status": doc.get("status", "ok")
         })
     return items
 
@@ -472,7 +496,8 @@ def add_preference(rule: PreferenceRule):
         "user_id": "default_user",
         "days": rule.days,
         "start_time": rule.start_time,
-        "end_time": rule.end_time
+        "end_time": rule.end_time,
+        "status": rule.status or "ok"
     })
     return {"status": "saved", "id": str(res.inserted_id)}
 
