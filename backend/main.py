@@ -324,4 +324,4 @@ def add_preference(rule: PreferenceRule):
 def delete_preference(rule_id: str):
     collection.delete_one({"_id": ObjectId(rule_id), "user_id": "default_user"})
     return {"status": "deleted"}
-EOF
+
