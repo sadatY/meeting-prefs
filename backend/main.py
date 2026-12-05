@@ -68,10 +68,7 @@ def read_root():
             .legend-item { display: inline-flex; align-items: center; gap: 6px; }
             .dot-ok { width: 14px; height: 14px; border-radius: 4px; background: #1d63dc; display: inline-block; }
             .dot-busy { width: 14px; height: 14px; border-radius: 4px; background: #cfe2ff; display: inline-block; }
-            .tabs {
-                display: inline-flex;
-                gap: 28px;
-            }
+            .tabs { display: inline-flex; gap: 28px; }
             .tab {
                 font-size: 14px;
                 font-weight: 600;
@@ -85,7 +82,7 @@ def read_root():
                 color: #2563eb;
                 border-bottom-color: #2563eb;
             }
-            .week-bar {
+            .nav-bar {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -109,11 +106,7 @@ def read_root():
                 transition: all 0.15s;
             }
             .nav-btn:hover { background: #eff6ff; }
-            .week-title {
-                font-size: 15px;
-                font-weight: 500;
-                color: #334155;
-            }
+            .nav-title { font-size: 15px; font-weight: 600; color: #334155; }
             .calendar-wrap { overflow-x: auto; }
             .cal-table {
                 width: 100%;
@@ -129,10 +122,7 @@ def read_root():
                 text-align: center;
                 background: #ffffff;
             }
-            .cal-table th:first-child {
-                width: 78px;
-                border-left: none;
-            }
+            .cal-table th:first-child { width: 78px; border-left: none; }
             .th-month { font-size: 11px; color: #64748b; }
             .th-num { font-size: 18px; font-weight: 700; color: #1e293b; line-height: 1.25; }
             .th-day { font-size: 10px; font-weight: 600; color: #64748b; letter-spacing: 0.4px; }
@@ -179,11 +169,7 @@ def read_root():
                 color: #ffffff;
                 box-shadow: 0 1px 3px rgba(29, 99, 220, 0.35);
             }
-            .cell-slot.ok::after {
-                content: "✓";
-                font-size: 17px;
-                font-weight: 800;
-            }
+            .cell-slot.ok::after { content: "✓"; font-size: 17px; font-weight: 800; }
             .cell-slot.busy {
                 background: #cfe2ff;
                 color: #ffffff;
@@ -191,6 +177,45 @@ def read_root():
                 font-weight: 700;
             }
             .cell-slot.busy::after { content: "Busy"; }
+
+            /* Month Grid Styles */
+            .month-grid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                border-top: 1px solid #e2e8f0;
+            }
+            .month-head {
+                text-align: center;
+                padding: 10px 4px;
+                font-size: 11px;
+                font-weight: 700;
+                color: #64748b;
+                border-bottom: 1px solid #e2e8f0;
+                border-left: 1px solid #e2e8f0;
+                background: #f8fafc;
+            }
+            .month-cell {
+                min-height: 92px;
+                padding: 8px;
+                border-bottom: 1px solid #e2e8f0;
+                border-left: 1px solid #e2e8f0;
+                cursor: pointer;
+                transition: background 0.15s;
+            }
+            .month-cell:hover { background: #f8fafc; }
+            .month-cell.other-month { background: #fafafa; color: #cbd5e1; }
+            .month-num { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+            .m-pill {
+                display: block;
+                font-size: 11px;
+                padding: 2px 6px;
+                border-radius: 4px;
+                margin-bottom: 3px;
+                font-weight: 600;
+            }
+            .m-pill.ok { background: #1d63dc; color: #fff; }
+            .m-pill.busy { background: #cfe2ff; color: #1e3a8a; }
+
             .footer-bar {
                 padding: 16px 20px;
                 background: #f8fafc;
@@ -256,19 +281,27 @@ def read_root():
                     <span>3rd Click: Clear</span>
                 </div>
                 <div class="tabs">
-                    <div class="tab" onclick="switchTab('month', this)">Month</div>
-                    <div class="tab active" onclick="switchTab('week', this)">Week</div>
-                    <div class="tab" onclick="switchTab('text', this)">Text</div>
+                    <div class="tab" id="tabMonth" onclick="switchTab('month', this)">Month</div>
+                    <div class="tab active" id="tabWeek" onclick="switchTab('week', this)">Week</div>
+                    <div class="tab" id="tabText" onclick="switchTab('text', this)">Text</div>
                 </div>
             </div>
 
+            <div id="monthView" style="display:none;">
+                <div class="nav-bar">
+                    <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+                    <div class="nav-title" id="monthTitleLabel"></div>
+                    <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+                </div>
+                <div class="month-grid" id="monthGrid"></div>
+            </div>
+
             <div id="weekView">
-                <div class="week-bar">
+                <div class="nav-bar">
                     <button class="nav-btn" onclick="changeWeek(-7)">&#8249;</button>
-                    <div class="week-title" id="weekRangeLabel"></div>
+                    <div class="nav-title" id="weekRangeLabel"></div>
                     <button class="nav-btn" onclick="changeWeek(7)">&#8250;</button>
                 </div>
-
                 <div class="calendar-wrap">
                     <table class="cal-table" id="calTable"></table>
                 </div>
@@ -288,7 +321,8 @@ def read_root():
         <script>
             const DAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
             const DAYS_FA = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه"];
-            const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
             const HOURS = [
                 "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
                 "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
@@ -296,7 +330,7 @@ def read_root():
             ];
 
             let weekOffset = 0;
-            // Map key ("dIdx-HH:MM") -> "ok" | "busy"
+            let monthOffset = 0;
             let slotStates = new Map();
             let savedRules = [];
 
@@ -322,13 +356,62 @@ def read_root():
                 return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
             }
 
+            function renderMonth() {
+                const now = new Date();
+                const target = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+                const year = target.getFullYear();
+                const month = target.getMonth();
+
+                document.getElementById("monthTitleLabel").innerText = `${MONTHS[month]} ${year}`;
+
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                let html = DAYS_EN.map(d => `<div class="month-head">${d}</div>`).join("");
+
+                for (let i = 0; i < firstDay; i++) {
+                    html += `<div class="month-cell other-month"></div>`;
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dObj = new Date(year, month, day);
+                    const dow = dObj.getDay();
+                    let okCount = 0, busyCount = 0;
+                    for (const [k, st] of slotStates.entries()) {
+                        if (k.startsWith(`${dow}-`)) {
+                            if (st === "ok") okCount++;
+                            if (st === "busy") busyCount++;
+                        }
+                    }
+                    let badges = "";
+                    if (okCount > 0) badges += `<span class="m-pill ok">✓ ${okCount} OK</span>`;
+                    if (busyCount > 0) badges += `<span class="m-pill busy">${busyCount} Busy</span>`;
+
+                    html += `
+                        <div class="month-cell" onclick="jumpToWeek(${year}, ${month}, ${day})">
+                            <div class="month-num">${day}</div>
+                            ${badges}
+                        </div>`;
+                }
+                document.getElementById("monthGrid").innerHTML = html;
+            }
+
+            function jumpToWeek(y, m, d) {
+                const clicked = new Date(y, m, d);
+                const todaySun = getSunday(0);
+                const clickedSun = new Date(clicked);
+                clickedSun.setDate(clicked.getDate() - clicked.getDay());
+                weekOffset = Math.round((clickedSun - todaySun) / (1000 * 60 * 60 * 24));
+                switchTab("week", document.getElementById("tabWeek"));
+            }
+
             function renderCalendar() {
                 const startSun = getSunday(weekOffset);
                 const endSat = new Date(startSun);
                 endSat.setDate(startSun.getDate() + 6);
 
                 document.getElementById("weekRangeLabel").innerText =
-                    `${MONTHS[startSun.getMonth()]} ${startSun.getDate()} – ${MONTHS[endSat.getMonth()]} ${endSat.getDate()}, ${endSat.getFullYear()}`;
+                    `${MONTHS_SHORT[startSun.getMonth()]} ${startSun.getDate()} – ${MONTHS_SHORT[endSat.getMonth()]} ${endSat.getDate()}, ${endSat.getFullYear()}`;
 
                 let headerHtml = `<thead><tr><th></th>`;
                 for (let i = 0; i < 7; i++) {
@@ -336,7 +419,7 @@ def read_root():
                     d.setDate(startSun.getDate() + i);
                     headerHtml += `
                         <th>
-                            <div class="th-month">${MONTHS[d.getMonth()]}</div>
+                            <div class="th-month">${MONTHS_SHORT[d.getMonth()]}</div>
                             <div class="th-num">${d.getDate()}</div>
                             <div class="th-day">${DAYS_EN[i]}</div>
                         </th>`;
@@ -361,37 +444,30 @@ def read_root():
 
             function cycleSlot(key) {
                 const current = slotStates.get(key);
-                if (!current) {
-                    slotStates.set(key, "ok");
-                } else if (current === "ok") {
-                    slotStates.set(key, "busy");
-                } else {
-                    slotStates.delete(key);
-                }
+                if (!current) slotStates.set(key, "ok");
+                else if (current === "ok") slotStates.set(key, "busy");
+                else slotStates.delete(key);
                 renderCalendar();
             }
 
-            function changeWeek(delta) {
-                weekOffset += delta;
-                renderCalendar();
-            }
+            function changeWeek(delta) { weekOffset += delta; renderCalendar(); }
+            function changeMonth(delta) { monthOffset += delta; renderMonth(); }
 
             function clearSelections() {
                 slotStates.clear();
                 renderCalendar();
+                renderMonth();
             }
 
             function switchTab(mode, el) {
                 document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
                 el.classList.add("active");
-                if (mode === "text") {
-                    document.getElementById("weekView").style.display = "none";
-                    document.getElementById("textView").style.display = "block";
-                    renderTextView();
-                } else {
-                    document.getElementById("weekView").style.display = "block";
-                    document.getElementById("textView").style.display = "none";
-                }
+                document.getElementById("monthView").style.display = mode === "month" ? "block" : "none";
+                document.getElementById("weekView").style.display = mode === "week" ? "block" : "none";
+                document.getElementById("textView").style.display = mode === "text" ? "block" : "none";
+                if (mode === "month") renderMonth();
+                if (mode === "week") renderCalendar();
+                if (mode === "text") renderTextView();
             }
 
             function renderTextView() {
@@ -429,6 +505,7 @@ def read_root():
                         });
                     });
                     renderCalendar();
+                    renderMonth();
                     renderTextView();
                 } catch (e) { console.error(e); }
             }
