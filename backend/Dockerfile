@@ -3,6 +3,7 @@ WORKDIR /app/frontend
 COPY frontend/package.json ./
 RUN npm install
 COPY frontend/ ./
+RUN mv public/index.html ./index.html && rm -f src/App.js src/index.js
 RUN npm run build
 
 FROM python:3.11-slim
